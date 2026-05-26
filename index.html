@@ -1,0 +1,663 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나에게 딱 맞는 최적의 공부 장소 찾기!</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Korean -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gamja+Flower&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc; /* 모던하고 깨끗한 연회색 배경 */
+        }
+        .handwritten {
+            font-family: 'Gaegu', cursive;
+        }
+        .handwritten-large {
+            font-family: 'Gamja Flower', cursive;
+        }
+        .handwritten-bold {
+            font-family: 'Nanum Pen Script', cursive;
+        }
+        /* 손그림 느낌의 쾅! 프레임 보더 */
+        .sketch-border {
+            border: 4px solid #0f172a;
+            border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+        }
+        /* 눈금 스타일 커스텀 */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #6366f1; /* 트렌디한 인디고 블루 */
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #6366f1;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+        }
+
+        /* 배경 회전 광원 애니메이션 */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 15s linear infinite;
+        }
+
+        /* 결과 카드 팝 애니메이션 */
+        @keyframes pop-impact {
+            0% { transform: scale(0.4); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            75% { transform: scale(0.97); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop-impact 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+        }
+
+        /* 캔버스 절대 위치 레이아웃 */
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 40;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between py-6 px-4">
+
+    <!-- 메인 컨테이너 -->
+    <main class="max-w-md mx-auto w-full bg-white rounded-3xl shadow-2xl p-6 border-4 border-slate-900 flex-grow flex flex-col justify-between relative overflow-hidden">
+        
+        <!-- 탑 꾸미기 (상단 데코레이션 밴드) -->
+        <div class="absolute -top-1 left-1/2 transform -translate-x-1/2 w-40 h-8 bg-indigo-50 opacity-95 -rotate-1 shadow-sm border-dashed border border-indigo-300 z-10 flex items-center justify-center">
+            <span class="text-xs handwritten text-indigo-900 tracking-wider font-extrabold">STUDY LAB COGNITIVE</span>
+        </div>
+
+        <!-- 폭죽이 화려하게 터질 캔버스 엘리먼트 -->
+        <canvas id="confetti-canvas"></canvas>
+
+        <!-- 1단계: 7가지 항목 평가 화면 -->
+        <div id="survey-section" class="space-y-6 pt-4">
+            <div class="text-center">
+                <h1 class="text-2xl font-black text-slate-900 flex items-center justify-center gap-1.5">
+                    🎯 <span class="handwritten-large text-3xl">내 학습환경 선호도 분석</span>
+                </h1>
+                <p class="text-xs text-slate-500 mt-1">7가지 환경 요인을 나의 성향에 맞춰 조절해 보세요.</p>
+            </div>
+
+            <!-- 슬라이더 리스트 (7가지 요인) -->
+            <div class="space-y-4 pt-1">
+                
+                <!-- 1. 재실 인원 -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="text-sm font-extrabold flex items-center gap-1 text-slate-800">
+                            <span class="text-indigo-600">01.</span> 재실 인원
+                        </span>
+                        <span id="val-1" class="handwritten text-base font-bold text-indigo-700 bg-indigo-50 px-2 rounded-full border border-indigo-100">3점</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mb-2">극도로 한산한 단독 집중 ↔ 활기차고 북적이는 다수 공간</p>
+                    <div class="relative px-2">
+                        <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 -translate-y-1/2 pointer-events-none"></div>
+                        <div class="flex justify-between text-[9px] text-slate-400 font-bold px-1 pointer-events-none relative mb-1">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <input type="range" id="input-1" min="1" max="5" value="3" step="1" class="w-full h-6 bg-transparent appearance-none cursor-pointer relative z-10 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 2. 공간 규모 -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="text-sm font-extrabold flex items-center gap-1 text-slate-800">
+                            <span class="text-indigo-600">02.</span> 공간 규모
+                        </span>
+                        <span id="val-2" class="handwritten text-base font-bold text-indigo-700 bg-indigo-50 px-2 rounded-full border border-indigo-100">3점</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mb-2">아늑하고 차분한 소형 ↔ 웅장하고 탁 트인 대형 공간</p>
+                    <div class="relative px-2">
+                        <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 -translate-y-1/2 pointer-events-none"></div>
+                        <div class="flex justify-between text-[9px] text-slate-400 font-bold px-1 pointer-events-none relative mb-1">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <input type="range" id="input-2" min="1" max="5" value="3" step="1" class="w-full h-6 bg-transparent appearance-none cursor-pointer relative z-10 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 3. 소음 수준 -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="text-sm font-extrabold flex items-center gap-1 text-slate-800">
+                            <span class="text-indigo-600">03.</span> 소음 수준
+                        </span>
+                        <span id="val-3" class="handwritten text-base font-bold text-indigo-700 bg-indigo-50 px-2 rounded-full border border-indigo-100">3점</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mb-2">어느 정도 소음 허용(카페형) ↔ 숨소리조차 차단된 정적</p>
+                    <div class="relative px-2">
+                        <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 -translate-y-1/2 pointer-events-none"></div>
+                        <div class="flex justify-between text-[9px] text-slate-400 font-bold px-1 pointer-events-none relative mb-1">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <input type="range" id="input-3" min="1" max="5" value="3" step="1" class="w-full h-6 bg-transparent appearance-none cursor-pointer relative z-10 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 4. 시각적 개방성 -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="text-sm font-extrabold flex items-center gap-1 text-slate-800">
+                            <span class="text-indigo-600">04.</span> 시각적 개방성
+                        </span>
+                        <span id="val-4" class="handwritten text-base font-bold text-indigo-700 bg-indigo-50 px-2 rounded-full border border-indigo-100">3점</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mb-2">칸막이 등으로 시선 차단 ↔ 막힘 없는 오픈 테이블</p>
+                    <div class="relative px-2">
+                        <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 -translate-y-1/2 pointer-events-none"></div>
+                        <div class="flex justify-between text-[9px] text-slate-400 font-bold px-1 pointer-events-none relative mb-1">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <input type="range" id="input-4" min="1" max="5" value="3" step="1" class="w-full h-6 bg-transparent appearance-none cursor-pointer relative z-10 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 5. 시선 노출 -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="text-sm font-extrabold flex items-center gap-1 text-slate-800">
+                            <span class="text-indigo-600">05.</span> 시선 노출
+                        </span>
+                        <span id="val-5" class="handwritten text-base font-bold text-indigo-700 bg-indigo-50 px-2 rounded-full border border-indigo-100">3점</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mb-2">완벽한 개인 프라이버시 ↔ 타인 시선을 통한 학습 촉진</p>
+                    <div class="relative px-2">
+                        <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 -translate-y-1/2 pointer-events-none"></div>
+                        <div class="flex justify-between text-[9px] text-slate-400 font-bold px-1 pointer-events-none relative mb-1">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <input type="range" id="input-5" min="1" max="5" value="3" step="1" class="w-full h-6 bg-transparent appearance-none cursor-pointer relative z-10 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 6. 자연 친화 -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="text-sm font-extrabold flex items-center gap-1 text-slate-800">
+                            <span class="text-indigo-600">06.</span> 자연 친화
+                        </span>
+                        <span id="val-6" class="handwritten text-base font-bold text-indigo-700 bg-indigo-50 px-2 rounded-full border border-indigo-100">3점</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mb-2">세련되고 정돈된 실내 집중 ↔ 창문 밖 채광과 푸른 풍경</p>
+                    <div class="relative px-2">
+                        <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 -translate-y-1/2 pointer-events-none"></div>
+                        <div class="flex justify-between text-[9px] text-slate-400 font-bold px-1 pointer-events-none relative mb-1">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <input type="range" id="input-6" min="1" max="5" value="3" step="1" class="w-full h-6 bg-transparent appearance-none cursor-pointer relative z-10 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 7. 이동 편리성 -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <span class="text-sm font-extrabold flex items-center gap-1 text-slate-800">
+                            <span class="text-indigo-600">07.</span> 이동 편리성
+                        </span>
+                        <span id="val-7" class="handwritten text-base font-bold text-indigo-700 bg-indigo-50 px-2 rounded-full border border-indigo-100">3점</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mb-2">교실/사무실 바로 앞 편리함 ↔ 머리 식힐 겸 멀리 이동</p>
+                    <div class="relative px-2">
+                        <div class="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 -translate-y-1/2 pointer-events-none"></div>
+                        <div class="flex justify-between text-[9px] text-slate-400 font-bold px-1 pointer-events-none relative mb-1">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                        <input type="range" id="input-7" min="1" max="5" value="3" step="1" class="w-full h-6 bg-transparent appearance-none cursor-pointer relative z-10 focus:outline-none">
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 분석하기 버튼 -->
+            <div class="pt-2">
+                <button id="btn-match" 
+                        class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 px-6 rounded-2xl shadow-xl transition duration-200 transform active:scale-95 flex items-center justify-center gap-2">
+                    <span class="handwritten-large text-2xl tracking-wide">내 최적의 공부장소 분석하기! 🎉🔍</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2단계: 결과 화면 (초기 숨김) -->
+        <div id="result-section" class="hidden space-y-6 pt-2 flex-col justify-between flex-grow relative">
+            
+            <!-- 결과 타이틀 & 매칭률 배너 -->
+            <div class="bg-slate-900 text-white rounded-2xl p-4 text-center border-4 border-slate-900 space-y-2 relative shadow-lg z-10">
+                <p class="text-xs font-semibold tracking-widest uppercase text-indigo-300">Matching Complete</p>
+                <p class="text-lg font-black flex justify-center items-center gap-1.5">
+                    🎊 당신을 위한 추천 공간: <span id="result-place-title" class="underline decoration-wavy decoration-yellow-400 font-black text-yellow-300">PBL실</span>
+                </p>
+                <div class="inline-flex items-center gap-1 bg-indigo-950 px-3 py-1 rounded-full text-xs font-bold text-indigo-200 border border-indigo-700/50 shadow-inner">
+                    📊 인지적 환경 매칭률: <span id="result-match-rate" class="text-yellow-300 font-black">73%</span>
+                </div>
+            </div>
+
+            <!-- 폭죽 터지는 연출 속 결과 카드 컨테이너 -->
+            <div class="relative w-full h-44 flex items-center justify-center overflow-hidden">
+                <!-- 폭발적으로 퍼지는 백그라운드 빛살 (지속 회전) -->
+                <div class="absolute w-64 h-64 bg-gradient-to-r from-yellow-200 via-pink-100 to-indigo-100 rounded-full animate-spin-slow opacity-70"></div>
+                
+                <!-- 추천 공간 카드 (폭탄 프레임 대신 감각적인 도화지 프레임) -->
+                <div id="impact-card" class="relative z-20 sketch-border bg-white px-8 py-6 text-center min-w-[200px] transform -rotate-1 shadow-2xl bg-gradient-to-b from-white to-indigo-50/10 border-slate-900 animate-pop">
+                    <!-- 매칭된 아이콘 자리 -->
+                    <span id="result-icon" class="text-5xl block mb-2 filter drop-shadow">👥</span>
+                    <!-- 추천 공간 장소 명 -->
+                    <h3 id="result-name" class="text-2xl font-black handwritten text-slate-900 tracking-wide">PBL실</h3>
+                </div>
+            </div>
+
+            <!-- 공간 분석 상세 피드백 -->
+            <div class="text-xs text-slate-700 bg-indigo-50/40 p-3.5 rounded-xl border-2 border-indigo-100/70 leading-relaxed z-10">
+                <strong class="text-indigo-950">💡 공간 분석 평가:</strong> <span id="result-analysis-text">여기가 최적입니다!</span>
+            </div>
+
+            <!-- 심리학적 대안책 솔루션 섹션 (사진 2의 주황박스 디자인 완벽 구현) -->
+            <div class="bg-amber-50 border-4 border-amber-500 rounded-2xl p-4 space-y-3 shadow-md z-10">
+                <h3 class="font-black text-amber-950 flex items-center gap-1.5 text-xs uppercase tracking-wider">
+                    💡 교내 실천 가능! 심리학적 대안책 솔루션
+                </h3>
+                
+                <!-- 조건 격차 피드백 리스트 -->
+                <div id="solution-list" class="space-y-3.5 max-h-[160px] overflow-y-auto pr-1">
+                    <!-- 자바스크립트로 동적 렌더링 -->
+                </div>
+            </div>
+
+            <!-- 하단 컨트롤 버튼 그룹 -->
+            <div class="grid grid-cols-2 gap-3 pt-2 z-10">
+                <button id="btn-restart" 
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-4 rounded-xl text-xs transition duration-150 transform active:scale-95 border-2 border-slate-300">
+                    다시 테스트하기 🔄
+                </button>
+                <button id="btn-share" 
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl text-xs transition duration-150 transform active:scale-95 shadow-md flex items-center justify-center gap-1">
+                    결과 공유하기 🔗
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 푸터 정보 -->
+    <footer class="max-w-md mx-auto w-full mt-4 text-center">
+        <p class="text-[9px] text-slate-400">© 2026 나만을 위한 최적의 인지학습 공간 매칭 분석 시스템</p>
+    </footer>
+
+    <!-- 알림 메시지 레이어 -->
+    <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs shadow-xl transition-opacity duration-300 opacity-0 pointer-events-none z-50">
+        링크가 성공적으로 복사되었습니다!
+    </div>
+
+    <script>
+        // --- 1. 7가지 요인 이름 매핑 ---
+        const factorNames = [
+            "재실 인원",
+            "공간 규모",
+            "소음 수준",
+            "시각적 개방성",
+            "시선 노출",
+            "자연 친화",
+            "이동 편리성"
+        ];
+
+        // --- 2. 동적 해결책 양방향 DB ---
+        const psychologicalSolutions = {
+            1: { // 재실 인원
+                low: "북적임을 원했는데 너무 한산하여 긴장이 풀릴 수 있습니다. 스마트폰 타이머나 스톱워치를 사용하여 의도적인 타임어택 효과로 주도적 긴장감을 채워 보세요.",
+                high: "조용한 걸 원했는데 너무 많을 때 구석 자리를 선정하거나 개인 책이나 서류철로 시야를 의도적으로 좁혀 외부 자극을 차단해 보세요."
+            },
+            2: { // 공간 규모
+                low: "넓고 시원한 공간을 원했으나 환경이 너무 좁을 경우 시야가 막힙니다. 15분마다 눈을 감고 탁 트인 해변이나 대평원을 상상하는 '인지적 공간 확장 기법'을 활용하세요.",
+                high: "아늑하고 소담한 느낌을 원했으나 너무 광활할 때 책상 위 넓게 흩어진 책이나 필기구들을 깔끔히 정리 정돈하여 개인 반경을 안정적으로 좁혀 보세요."
+            },
+            3: { // 소음 수준
+                low: "소음을 다소 원했으나 지나치게 정적이고 고요하여 적막감이 돌 때 백색소음(ASMR)이나 수능 시험장 소음을 이어폰으로 인위적으로 배경에 생성해 몰입을 도우세요.",
+                high: "조용히 고립되고 싶었으나 공간 내부가 소란스러울 때 규칙적 음향 주파수(빗소리 등)를 활성화시켜 주변 말소리를 마스킹(자연음 마스킹 효과) 처리하세요."
+            },
+            4: { // 시각적 개방성
+                low: "막힘없는 오픈 뷰를 원했으나 칸막이 등으로 꽉 막혔을 때 시간 관리용 스톱워치를 활용해 제한된 시선 안에서 '타임어택'으로 뇌에 자극을 주세요.",
+                high: "완전한 막힌 구도를 원했으나 너무 뚫려 있어 타인 행위가 보일 때 시각을 전방에 고정시키는 개인 메모나 스톱워치를 전방 중앙에 배치해 '시각적 앵커'로 활용하세요."
+            },
+            5: { // 시선 노출
+                low: "건강한 감시를 통해 긴장감을 형성하고 싶었는데 지나치게 구석이거나 격리되었습니다. 오늘 공부할 목록이나 플래너를 친구들과 실시간 방으로 약속 공유해 보세요.",
+                high: "개별 프라이버시를 희망했으나 타인의 시선이 심하게 걸릴 때 책상 위에 L자 홀더 파일이나 큰 필통을 수직 배치하여 시선이 들어오는 길목을 물리적으로 차단해 보세요."
+            },
+            6: { // 자연 친화
+                low: "창밖 싱그러운 초록 조경이나 햇빛을 기대했으나 실내가 너무 삭막할 때 쉬는 시간에 먼 산이나 초록 창문 너머 풍경을 1분 이상 응시하는 '주의 회복 루틴'을 시도해 보세요.",
+                high: "자연풍과 탁 트인 자유감을 원했으나 외부 요소가 역동적으로 변해 산만하다면, 가급적 초록 풍경을 등지고 등받이가 높은 완벽한 몰입 구도의 벽을 마주보고 착석하세요."
+            },
+            7: { // 이동 편리성
+                low: "교실/사무 공간에서 가까운 동선을 원했으나 너무 거리가 먼 장소가 매칭되었을 때, 이 동선을 '실전 학습을 가동하기 전 가벼운 인지적 산책 시간'으로 재정의하여 환기하세요.",
+                high: "리프레시를 위해 원거리 이동을 선호했으나 지나치게 가까워 학습 템포가 흐트러질 때 주변 지인이나 휴대폰과 심리적 거리를 완충할 사설 바구니나 서랍을 적극 활용하세요."
+            }
+        };
+
+        // --- 3. 5가지 최적 공간 프로필 (7가지 요인값 기준) ---
+        const places = [
+            {
+                name: "PBL실",
+                scores: [2, 4, 3, 4, 4, 2, 4],
+                icon: "👥",
+                description: "3학년 층과 가깝고 협동 학습에 필요한 완벽한 환경이 갖춰진 곳입니다. 시각적 개방감과 시선 노출도가 조화를 이루어, 타인의 모습을 적당히 지켜보며 동반 몰입하는 '사회적 촉진'을 얻기에 최고입니다."
+            },
+            {
+                name: "3층 홈베",
+                scores: [2, 4, 5, 5, 3, 2, 5],
+                icon: "🧡",
+                description: "사방이 풍부하게 뚫려 탁 트인 최상의 시야 구조를 지녔으나, 소란스러움은 적당히 통제되어 평화로움이 보장됩니다. 시야의 넓은 호흡을 즐기면서 잡소리 없이 깊게 공부하고 싶을 때 적격입니다."
+            },
+            {
+                name: "3층 스카",
+                scores: [3, 3, 1, 1, 1, 1, 5],
+                icon: "✍️",
+                description: "개인 사생활 보호와 외부 시각 차단을 완벽히 실현해 놓은 극단적인 고농도 집중 벙커입니다. 잡소리와 타인의 시선을 전면 배제하고 온전한 나와의 1:1 두뇌 트레이닝을 펼쳐 보세요."
+            },
+            {
+                name: "1층 홈베",
+                scores: [5, 5, 5, 5, 5, 3, 2],
+                icon: "🌟",
+                description: "가장 거대하고 힘 있는 소통의 메카이자 생생한 활기가 오가는 심장부입니다. 너무 침침하거나 무거운 분위기보다 밝고 에너제틱하게 오가는 교실풍의 열정 속에서 집중이 잘 될 때 추천합니다."
+            },
+            {
+                name: "1층 스카",
+                scores: [3, 5, 2, 2, 2, 1, 2],
+                icon: "☕",
+                description: "고급스럽고 편안한 화이트 노이즈, 무드감 넘치는 전구 조명과 잔잔한 데시벨 컨트롤이 유지되는 프리미엄 카페형 독서 환경입니다. 조화롭게 개방되어 차분하면서도 가뿐하게 집중하기 좋습니다."
+            }
+        ];
+
+        // --- 4. UI 및 이벤트 매핑 ---
+        const sliders = [
+            document.getElementById("input-1"),
+            document.getElementById("input-2"),
+            document.getElementById("input-3"),
+            document.getElementById("input-4"),
+            document.getElementById("input-5"),
+            document.getElementById("input-6"),
+            document.getElementById("input-7")
+        ];
+
+        const valueDisplays = [
+            document.getElementById("val-1"),
+            document.getElementById("val-2"),
+            document.getElementById("val-3"),
+            document.getElementById("val-4"),
+            document.getElementById("val-5"),
+            document.getElementById("val-6"),
+            document.getElementById("val-7")
+        ];
+
+        const surveySection = document.getElementById("survey-section");
+        const resultSection = document.getElementById("result-section");
+        const btnMatch = document.getElementById("btn-match");
+        const btnRestart = document.getElementById("btn-restart");
+        const btnShare = document.getElementById("btn-share");
+        const toast = document.getElementById("toast");
+
+        const resultPlaceTitle = document.getElementById("result-place-title");
+        const resultMatchRate = document.getElementById("result-match-rate");
+        const resultAnalysisText = document.getElementById("result-analysis-text");
+        const resultIcon = document.getElementById("result-icon");
+        const resultName = document.getElementById("result-name");
+        const solutionList = document.getElementById("solution-list");
+        const impactCard = document.getElementById("impact-card");
+
+        // --- 5. 폭죽(Confetti) 이펙트 클래스 설계 ---
+        const canvas = document.getElementById("confetti-canvas");
+        const ctx = canvas.getContext("2d");
+        let animationFrameId = null;
+        let confettiArray = [];
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+
+        class Confetti {
+            constructor() {
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2; // 중앙에서 팡 터지게
+                this.size = Math.random() * 8 + 4;
+                
+                // 폭사형 벡터 속도 설정
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 10 + 5;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed - (Math.random() * 4); // 약간 위쪽 포물선 치우침
+                
+                // 색상 랜덤
+                const colors = ["#ff007f", "#ffdd00", "#00e5ff", "#7bf1a8", "#ff7b00", "#a200ff"];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                
+                this.opacity = 1;
+                this.gravity = 0.25;
+                this.friction = 0.96;
+                this.rotation = Math.random() * 360;
+                this.rotationSpeed = Math.random() * 10 - 5;
+            }
+
+            update() {
+                this.vx *= this.friction;
+                this.vy += this.gravity;
+                this.vy *= this.friction;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.opacity -= 0.015;
+                this.rotation += this.rotationSpeed;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate((this.rotation * Math.PI) / 180);
+                ctx.globalAlpha = Math.max(0, this.opacity);
+                ctx.fillStyle = this.color;
+                
+                // 사각형 색종이 그리기
+                ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+                ctx.restore();
+            }
+        }
+
+        // 폭죽 터뜨리기 트리거 함수
+        function startConfettiExplosion() {
+            resizeCanvas();
+            confettiArray = [];
+            
+            // 한 번에 120개의 파티클 생성
+            for (let i = 0; i < 120; i++) {
+                confettiArray.push(new Confetti());
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // 역동적으로 가루 떨어지기 연산
+                for (let i = confettiArray.length - 1; i >= 0; i--) {
+                    const p = confettiArray[i];
+                    p.update();
+                    p.draw();
+
+                    if (p.opacity <= 0) {
+                        confettiArray.splice(i, 1);
+                    }
+                }
+
+                if (confettiArray.length > 0) {
+                    animationFrameId = requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            animate();
+        }
+
+        // 슬라이더 값 실시간 변경 연동
+        sliders.forEach((slider, idx) => {
+            slider.addEventListener("input", (e) => {
+                valueDisplays[idx].innerText = `${e.target.value}점`;
+            });
+        });
+
+        // 결과 분석 및 극적인 폭죽 화면 띄우기
+        btnMatch.addEventListener("click", () => {
+            const userScores = sliders.map(slider => parseInt(slider.value));
+
+            let bestMatch = null;
+            let minDistance = Infinity;
+
+            // 7차원 공간 유클리드 최소 거리 장소 검색
+            places.forEach(place => {
+                let sumOfSquares = 0;
+                for (let i = 0; i < 7; i++) {
+                    sumOfSquares += Math.pow(userScores[i] - place.scores[i], 2);
+                }
+                const distance = Math.sqrt(sumOfSquares);
+
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    bestMatch = place;
+                }
+            });
+
+            // 매칭율 변환
+            const maxDistance = Math.sqrt(7 * Math.pow(4, 2)); // 최대 112의 제곱근 (약 10.58)
+            const matchPercentage = Math.max(50, Math.min(100, Math.round((1 - (minDistance / maxDistance)) * 100)));
+
+            // 결과 업데이트
+            resultPlaceTitle.innerText = bestMatch.name;
+            resultMatchRate.innerText = `${matchPercentage}%`;
+            resultAnalysisText.innerText = bestMatch.description;
+            resultIcon.innerText = bestMatch.icon;
+            resultName.innerText = bestMatch.name;
+
+            // 대안책 솔루션 생성
+            solutionList.innerHTML = "";
+            let hasSignificantGap = false;
+
+            for (let i = 0; i < 7; i++) {
+                const userVal = userScores[i];
+                const placeVal = bestMatch.scores[i];
+                const gap = userVal - placeVal;
+
+                // 성향 격차가 '2점 이상' 벌어졌을 때 대안 솔루션 발동
+                if (Math.abs(gap) >= 2) {
+                    hasSignificantGap = true;
+                    const factorNum = i + 1;
+                    const factorName = factorNames[i];
+                    let directionTag = "";
+                    let solText = "";
+
+                    if (gap > 0) {
+                        directionTag = `[${factorName}] 항목 성향이 추천 장소보다 너무 낮음`;
+                        solText = psychologicalSolutions[factorNum].low;
+                    } else {
+                        directionTag = `[${factorName}] 항목 성향이 추천 장소보다 너무 높음`;
+                        solText = psychologicalSolutions[factorNum].high;
+                    }
+
+                    const solItem = document.createElement("div");
+                    solItem.className = "space-y-1.5 pb-3 border-b border-amber-200 last:border-0";
+                    solItem.innerHTML = `
+                        <div class="text-[11px] font-extrabold text-amber-900 flex items-center gap-1">
+                            ⚠️ ${directionTag}
+                        </div>
+                        <p class="text-[11px] text-[#4e342e] leading-relaxed pl-2 border-l-2 border-amber-600">
+                            <strong>🏃 교내 실천 솔루션:</strong> ${solText}
+                        </p>
+                    `;
+                    solutionList.appendChild(solItem);
+                }
+            }
+
+            if (!hasSignificantGap) {
+                solutionList.innerHTML = `
+                    <div class="text-xs text-emerald-800 text-center py-4 font-semibold">
+                        👏 완벽에 가까운 일치율! 현재 추천된 공간의 밸런스가 사용자님의 심리적 자극 조건과 완벽하게 일치해 특별히 행동을 조율할 대안책이 필요 없습니다! 편안하게 학습하세요.
+                    </div>
+                `;
+            }
+
+            // 화면 가리기/보여주기
+            surveySection.classList.add("hidden");
+            resultSection.classList.remove("hidden");
+            resultSection.classList.add("flex");
+
+            // 애니메이션 팝 리셋
+            impactCard.classList.remove("animate-pop");
+            void impactCard.offsetWidth; // DOM 리플로우 트리거
+            impactCard.classList.add("animate-pop");
+
+            // 팡 터지는 폭죽 발사!
+            setTimeout(startConfettiExplosion, 150);
+
+            // 스크롤 상단 회귀
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // 처음으로 돌아가기
+        btnRestart.addEventListener("click", () => {
+            sliders.forEach((slider, idx) => {
+                slider.value = 3;
+                valueDisplays[idx].innerText = "3점";
+            });
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+
+            resultSection.classList.add("hidden");
+            resultSection.classList.remove("flex");
+            surveySection.classList.remove("hidden");
+        });
+
+        // 링크 복사
+        btnShare.addEventListener("click", () => {
+            const dummy = document.createElement("input");
+            const text = window.location.href;
+            document.body.appendChild(dummy);
+            dummy.value = text;
+            dummy.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummy);
+
+            toast.classList.remove("opacity-0");
+            toast.classList.add("opacity-100");
+            setTimeout(() => {
+                toast.classList.remove("opacity-100");
+                toast.classList.add("opacity-0");
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
